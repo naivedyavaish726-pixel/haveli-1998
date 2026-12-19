@@ -1,0 +1,9 @@
+{
+  "name": "Desi Horror: Haveli 1998",
+  "short_name": "Haveli 1998",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#080a0f",
+  "theme_color": "#080a0f"
+}

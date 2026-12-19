@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0b0e14" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%230b0e14'/><path d='M32 12c6 10 10 16 10 22a10 10 0 1 1-20 0c0-6 4-12 10-22z' fill='%23ff9e38'/><path d='M12 42c6 10 34 10 40 0l-6-4H18z' fill='%23c8943a'/></svg>" />
+  <title>Desi Horror: Haveli 1998</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Subtle atmospheric post-FX layers -->
+  <canvas id="fx-grain" aria-hidden="true"></canvas>
+  <div id="fx-scanlines" aria-hidden="true"></div>
+  <div id="fx-vignette" aria-hidden="true"></div>
+  <div id="fx-hide-slit" aria-hidden="true"></div>
+
+  <!-- Minimal Diegetic HUD -->
+  <div id="hud" class="hidden">
+    <div id="hud-top">
+      <div class="vhs-box">
+        <span class="rec-dot"></span>
+        <span id="vhs-time">17 AUG 1998  23:47:12</span>
+        <button id="btn-mute" title="Toggle Audio">🔊</button>
+      </div>
+      <div id="item-chips">
+        <div id="chip-key" class="chip" title="Brass Courtyard Key">KEY</div>
+        <div id="chip-oil" class="chip" title="Kerosene Can">OIL</div>
+        <div id="chip-fuse" class="chip" title="Fuse / Latch Bolt">FUSE</div>
+      </div>
+    </div>
+
+    <div id="crosshair"></div>
+    <div id="interact-prompt" class="hidden">[E / TAP] Interact</div>
+    <div id="whisper-toast"></div>
+
+    <!-- Hiding breath meter (only shown inside almirah/curtain) -->
+    <div id="breath-wrap" class="hidden">
+      <span class="mini-label">HOLD BREATH [SPACE]</span>
+      <div class="bar-track"><div id="breath-fill" class="bar-fill breath"></div></div>
+    </div>
+
+    <div id="hud-bottom">
+      <div class="gauge">
+        <span class="mini-label">TORCH <b id="bat-text">100%</b></span>
+        <div class="bar-track"><div id="bat-fill" class="bar-fill bat"></div></div>
+      </div>
+      <div class="match-counter">
+        <span id="match-icon" class="match-flame">🔥</span>
+        <span id="match-text">5</span>
+      </div>
+      <div class="gauge">
+        <span class="mini-label">STAMINA</span>
+        <div class="bar-track"><div id="stam-fill" class="bar-fill stam"></div></div>
+      </div>
+      <div class="gauge">
+        <span class="mini-label">NOISE</span>
+        <div class="bar-track"><div id="noise-fill" class="bar-fill noise"></div></div>
+      </div>
+    </div>
+
+    <!-- Touch / Tablet Virtual Controls -->
+    <div id="touch-layer">
+      <div id="touch-look-zone"></div>
+      <div id="joy-base">
+        <div id="joy-knob"></div>
+      </div>
+      <div id="touch-actions">
+        <button id="t-btn-breath" class="t-btn hidden">HOLD</button>
+        <button id="t-btn-interact" class="t-btn primary">E</button>
+        <button id="t-btn-match" class="t-btn warm">🔥</button>
+        <button id="t-btn-flash" class="t-btn">🔦</button>
+        <button id="t-btn-sprint" class="t-btn small">RUN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Overlay (live 3D monsoon haveli plays behind) -->
+  <div id="title-screen" class="overlay">
+    <div class="overlay-card">
+      <div class="eyebrow">MONSOON • 17 AUGUST 1998</div>
+      <h1>HAVELI 1998</h1>
+      <p class="subtitle">Find the <b>Brass Key</b>, <b>Kerosene Can</b>, and <b>Fuse Bolt</b> to unseal the North Gate. Listen for the <em>ghungroo</em> bells.</p>
+      <button id="btn-start" class="btn-main">ENTER HAVELI</button>
+      <div class="controls-hint">
+        <span><b>WASD / Arrows</b> Move</span>
+        <span><b>Mouse / Drag</b> Look</span>
+        <span><b>Shift</b> Sprint</span>
+        <span><b>E</b> Interact</span>
+        <span><b>F</b> Torch</span>
+        <span><b>R / R-Click</b> Match</span>
+        <span><b>Space</b> Hold Breath</span>
+        <span><b>~</b> Tuning</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Win Overlay -->
+  <div id="win-screen" class="overlay hidden">
+    <div class="overlay-card win">
+      <div class="eyebrow">ESCAPED INTO THE MONSOON</div>
+      <h2>YOU SURVIVED</h2>
+      <div class="stats-row">
+        <div><span class="mini-label">TIME</span><b id="win-time">00:00</b></div>
+        <div><span class="mini-label">MATCHES LEFT</span><b id="win-matches">0</b></div>
+      </div>
+      <button id="btn-play-again" class="btn-main">PLAY AGAIN</button>
+    </div>
+  </div>
+
+  <!-- Lose Overlay -->
+  <div id="lose-screen" class="overlay hidden">
+    <div class="overlay-card lose">
+      <div class="eyebrow">THE GHUNGROO STOPPED</div>
+      <h2>CAUGHT BY CHHAYA</h2>
+      <p id="lose-stats" class="subtitle"></p>
+      <button id="btn-retry" class="btn-main">RETRY</button>
+    </div>
+  </div>
+
+  <!-- Unobtrusive Debug / Tuning Overlay (`~` key) -->
+  <div id="debug-panel" class="hidden">
+    <div class="dbg-head">
+      <span>TUNING &amp; DEBUG [~]</span>
+      <button id="btn-dbg-close">×</button>
+    </div>
+    <label>Fog Density: <b id="dbg-fog-val">0.088</b>
+      <input id="dbg-fog" type="range" min="0.02" max="0.18" step="0.004" value="0.088" />
+    </label>
+    <label>Chhaya Speed: <b id="dbg-speed-val">2.35</b>
+      <input id="dbg-speed" type="range" min="0.8" max="4.2" step="0.05" value="2.35" />
+    </label>
+    <label>Battery Drain %/s: <b id="dbg-bat-val">1.55</b>
+      <input id="dbg-bat" type="range" min="0.0" max="6.0" step="0.1" value="1.55" />
+    </label>
+    <div class="dbg-checks">
+      <label><input id="dbg-god" type="checkbox" /> God Mode</label>
+      <label><input id="dbg-touch" type="checkbox" /> Touch UI</label>
+    </div>
+    <pre id="dbg-stats">FPS: 60</pre>
+  </div>
+
+  <!-- Clean Modular Classic Scripts (Zero Build, Works Offline & in Android WebView) -->
+  <script src="./src/math.js"></script>
+  <script src="./src/textures.js"></script>
+  <script src="./src/renderer.js"></script>
+  <script src="./src/audio.js"></script>
+  <script src="./src/level.js"></script>
+  <script src="./src/state.js"></script>
+  <script src="./src/lighting.js"></script>
+  <script src="./src/player.js"></script>
+  <script src="./src/stalker.js"></script>
+  <script src="./src/ui.js"></script>
+  <script src="./src/main.js"></script>
+</body>
+</html>
